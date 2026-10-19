@@ -1,9 +1,10 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = "==3.14.5"
 
 [manifest]
 members = [
+    "batocera-battery-notifier",
     "batocera-bezel-overlay",
     "batocera-common",
     "batocera-es-system",
@@ -29,6 +30,7 @@ members = [
     "batocera-launch-pcsx2",
     "batocera-launch-rpcs3",
     "batocera-launch-xemu-chihiro",
+    "batocera-osd",
     "hotkeygen",
     "pytest-batocera",
 ]
@@ -44,6 +46,7 @@ constraints = [
     { name = "pillow", specifier = "==12.0.0" },
     { name = "pygobject", specifier = "==3.56.3" },
     { name = "pysdl2", specifier = "==0.9.17" },
+    { name = "python-xlib", specifier = "==0.33" },
     { name = "pyudev", specifier = "==0.24.4" },
     { name = "pyyaml", specifier = "==6.0.3" },
     { name = "qrcode", specifier = "==8.2" },
@@ -178,15 +181,34 @@ wheels = [
 ]
 
 [[package]]
+name = "batocera-battery-notifier"
+version = "44.0"
+source = { editable = "python-src/batocera-battery-notifier" }
+dependencies = [
+    { name = "batocera-common" },
+    { name = "typing-extensions" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "batocera-common", editable = "python-src/python-batocera-common" },
+    { name = "typing-extensions" },
+]
+
+[[package]]
 name = "batocera-bezel-overlay"
 version = "44.0"
 source = { editable = "python-src/batocera-bezel-overlay" }
 dependencies = [
     { name = "pygobject" },
+    { name = "python-xlib" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "pygobject" }]
+requires-dist = [
+    { name = "pygobject" },
+    { name = "python-xlib" },
+]
 
 [[package]]
 name = "batocera-common"
@@ -590,6 +612,23 @@ requires-dist = [
     { name = "batocera-common", editable = "python-src/python-batocera-common" },
     { name = "batocera-launch", editable = "python-src/batocera-launch" },
     { name = "toml" },
+]
+
+[[package]]
+name = "batocera-osd"
+version = "44.0"
+source = { editable = "python-src/batocera-osd" }
+dependencies = [
+    { name = "batocera-common" },
+    { name = "python-xlib" },
+    { name = "uvloop" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "batocera-common", editable = "python-src/python-batocera-common" },
+    { name = "python-xlib" },
+    { name = "uvloop" },
 ]
 
 [[package]]
@@ -1203,6 +1242,18 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/78/b4/439b179d1ff526791eb921115fca8e44e596a13efeda518b9d845a619450/pytest_xdist-3.8.0.tar.gz", hash = "sha256:7e578125ec9bc6050861aa93f2d59f1d8d085595d6551c2c90b6f4fad8d3a9f1", size = 88069, upload-time = "2025-07-01T13:30:59.346Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/ca/31/d4e37e9e550c2b92a9cbc2e4d0b7420a27224968580b5a447f420847c975/pytest_xdist-3.8.0-py3-none-any.whl", hash = "sha256:202ca578cfeb7370784a8c33d6d05bc6e13b4f25b5053c30a152269fd10f0b88", size = 46396, upload-time = "2025-07-01T13:30:56.632Z" },
+]
+
+[[package]]
+name = "python-xlib"
+version = "0.33"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "six" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/86/f5/8c0653e5bb54e0cbdfe27bf32d41f27bc4e12faa8742778c17f2a71be2c0/python-xlib-0.33.tar.gz", hash = "sha256:55af7906a2c75ce6cb280a584776080602444f75815a7aff4d287bb2d7018b32", size = 269068, upload-time = "2022-12-25T18:53:00.824Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/fc/b8/ff33610932e0ee81ae7f1269c890f697d56ff74b9f5b2ee5d9b7fa2c5355/python_xlib-0.33-py2.py3-none-any.whl", hash = "sha256:c3534038d42e0df2f1392a1b30a15a4ff5fdc2b86cfa94f072bf11b10a164398", size = 182185, upload-time = "2022-12-25T18:52:58.662Z" },
 ]
 
 [[package]]

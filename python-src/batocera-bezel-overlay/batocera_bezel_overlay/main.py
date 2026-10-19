@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import os
 import sys
+from ctypes import CDLL
 
 
 def _run(session_type: str, /) -> int:
@@ -37,6 +38,9 @@ def main() -> int:
 
     if 'wayland' in session_type:
         os.environ['GDK_BACKEND'] = 'wayland'
+
+        # For GTK4 Layer Shell to get linked before libwayland-client we must explicitly load it before importing with gi
+        CDLL('libgtk4-layer-shell.so')
     elif 'x11' in session_type:
         os.environ['GDK_BACKEND'] = 'x11'
 

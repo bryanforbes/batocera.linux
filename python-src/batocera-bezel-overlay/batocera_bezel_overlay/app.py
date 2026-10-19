@@ -33,7 +33,8 @@ from batocera_bezel_overlay.overlay import create_overlay
 
 try:
     gi.require_version('Gio', '2.0')
-    gi.require_version('Gtk', '3.0')
+    gi.require_version('Gdk', '4.0')
+    gi.require_version('Gtk', '4.0')
 
     from gi.repository import Gio, Gtk
 except (ImportError, ValueError) as exc:
@@ -144,4 +145,4 @@ class Application(Gtk.Application):
 
         self.add_window(overlay)
 
-        overlay.present()
+        overlay.set_visible(True)

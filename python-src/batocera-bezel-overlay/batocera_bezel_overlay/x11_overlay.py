@@ -22,16 +22,17 @@ from __future__ import annotations
 
 import logging
 import sys
-from typing import ClassVar
 
 import gi
+from Xlib import X
+from Xlib.display import Display
 
 from batocera_bezel_overlay.overlay import Overlay
 
 try:
-    gi.require_version('Gtk', '3.0')
+    gi.require_version('GdkX11', '4.0')
 
-    from gi.repository import Gtk
+    from gi.repository import GdkX11
 except (ImportError, ValueError) as exc:
     print('Error: Dependencies not met.', exc)
     sys.exit(1)
@@ -45,11 +46,26 @@ class X11Overlay(Overlay):
 
     __gtype_name__ = 'X11Overlay'
 
-    window_type: ClassVar[Gtk.WindowType] = Gtk.WindowType.POPUP
+    def do_realize(self) -> None:
+        Overlay.do_realize(self)
 
-    def setup(self, dimensions: tuple[int, int], /) -> None:
-        """Configure override-redirect parameters on X11."""
         _log.debug('Initializing X11/Openbox window attributes...')
 
-        self.move(0, 0)
-        self.resize(*dimensions)
+        surface = self.get_surface()
+        assert isinstance(surface, GdkX11.X11Surface)
+
+        # Ensure GTK's window creation has reached the X server.
+        gdk_display = self.get_display()
+        gdk_display.sync()
+
+        display = Display(gdk_display.get_name())
+
+        try:
+            window = display.create_resource_object('window', surface.get_xid())
+            window.change_attributes(override_redirect=True)
+            window.configure(x=0, y=0, stack_mode=X.Above)
+
+            # Finish these requests before GTK proceeds with mapping.
+            display.sync()
+        finally:
+            display.close()

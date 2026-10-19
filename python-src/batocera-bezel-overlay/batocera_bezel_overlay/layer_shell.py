@@ -27,8 +27,8 @@ import gi
 if TYPE_CHECKING:
     from batocera_bezel_overlay import _layer_shell
 
-    GtkLayerShell = _layer_shell
+    Gtk4LayerShell = _layer_shell
 else:
-    gi.require_version('GtkLayerShell', '0.1')
+    gi.require_version('Gtk4LayerShell', '1.0')
 
-    from gi.repository import GtkLayerShell as GtkLayerShell  # pyright: ignore
+    from gi.repository import Gtk4LayerShell as Gtk4LayerShell  # pyright: ignore

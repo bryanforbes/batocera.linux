@@ -20,12 +20,35 @@
 
 from __future__ import annotations
 
-from pathlib import Path
+import logging
+from typing import TYPE_CHECKING, Final, Literal
 
-from batocera_common.connman import interfaces
-from batocera_common.dbus._generate_proxies import generate_proxies
+from batocera_common.dbus.proxies.connman_manager import Manager
+
+if TYPE_CHECKING:
+    from batocera_common.dbus import Bus
+
+_logger = logging.getLogger(__name__)
 
 
-def test_connman_proxies() -> None:
-    proxy_file = Path(interfaces.__file__).parent.joinpath('proxies.py')
-    assert proxy_file.read_text() == generate_proxies(interfaces, proxy_file, 'generate-proxies', None)
+CONNMAN_BUS_NAME: Final = 'net.connman'
+
+
+async def is_connected(bus: Bus, /) -> bool:
+    manager_object = bus.get_object(CONNMAN_BUS_NAME, '/')
+    manager_proxy = manager_object.get_proxy(Manager)
+
+    try:
+        properties = await manager_proxy.call('GetProperties')
+    except Exception:
+        _logger.exception('Unable to get the connman connection state')
+        return False
+
+    if (state_object := properties.get('State')) is None:
+        return False
+
+    state: Literal['online', 'ready', 'offline', 'idle'] = state_object.value
+
+    _logger.debug('state: %s', state)
+
+    return state in ('online', 'ready')

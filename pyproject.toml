@@ -38,8 +38,9 @@ constraint-dependencies = [
     "lazy-loader==0.5",
     "dbus-fast==4.0.4",
     "dicttoxml2==2.1.0",
+    "python-xlib==0.33",
 ]
-config-settings-package = { pygobject-stubs = { config = "Gtk3,Gdk3" } }
+config-settings-package = { pygobject-stubs = { config = "Gtk4,Gdk4" } }
 
 [tool.uv.sources]
 batocera-common = { workspace = true }
@@ -137,7 +138,8 @@ known-first-party = [
     "batocera_launch",
     "batocera_launch_libretro",
     "batocera_launch_mame_common",
-    "batocera_es_system"
+    "batocera_es_system",
+    "batocera_osd",
 ]
 combine-as-imports = true
 required-imports = ["from __future__ import annotations"]
