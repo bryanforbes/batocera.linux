@@ -24,16 +24,17 @@ import asyncio
 import logging
 from dataclasses import dataclass, field
 from enum import Enum, auto
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING, Any, Self
 
-from dbus_fast import BusType, NameFlag, RequestNameReply
+from dbus_fast import BusType, ErrorType, Message, MessageType, NameFlag, RequestNameReply
 from dbus_fast.aio import MessageBus
 
-from .interface import DBusInterface
-from .path import DBusPath
-from .proxy import DBusObjectProxy
+from .exported import DBusExported
+from .proxy import DBusObjectProxy  # pyrefly: ignore[import-cycle]
+from .service import Service
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from types import TracebackType
 
 _logger = logging.getLogger(__name__)
@@ -148,8 +149,64 @@ class Bus:
         except Exception:
             _logger.exception('Failed to clean up D-Bus during context exit')
 
-    def get_path[I: DBusInterface](self, path: str, interface: type[I], /) -> DBusPath[I]:
-        return DBusPath(self.__message_bus, path, interface)
+    def export[S: Service](self, path: str, object: S, /) -> DBusExported[S]:
+        exported = DBusExported(path, object)
+        self.__message_bus.export(exported.path, exported.service)
+        return exported
+
+    def unexport(self, exported: DBusExported[Any], /) -> None:
+        self.__message_bus.unexport(exported.path, exported.service)
 
     def get_object(self, bus_name: str, path: str, /) -> DBusObjectProxy:
-        return DBusObjectProxy(self.__message_bus, bus_name, path)
+        return DBusObjectProxy(self, bus_name, path)
+
+    async def _call(self, message: Message, /) -> Message:
+        return await self.__message_bus.call(message)
+
+    def _matches_sender(self, name: str, sender: str | None, /) -> bool:
+        return sender is not None and (sender == name or sender == self.__message_bus._name_owners.get(name))  # pyrefly: ignore[protected-access]
+
+    def _subscribe_signal(self, name: str, rule: str, handler: Callable[[Message], None], /) -> None:
+        self.__track_name_owner(name)
+        self.__message_bus._add_match_rule(rule)  # pyrefly: ignore[protected-access]
+        self.__message_bus.add_message_handler(handler)
+
+    def _unsubscribe_signal(self, rule: str, handler: Callable[[Message], None], /) -> None:
+        self.__message_bus._remove_match_rule(rule)  # pyrefly: ignore[protected-access]
+        self.__message_bus.remove_message_handler(handler)
+
+    def __track_name_owner(self, name: str, /) -> None:
+        if name.startswith(':') or name == 'org.freedesktop.DBus':
+            return
+
+        bus = self.__message_bus
+        bus._init_high_level_client()  # pyrefly: ignore[protected-access]
+
+        def owner_received(reply: Message | None, error: Exception | None) -> None:
+            if reply is not None:
+                if reply.message_type == MessageType.METHOD_RETURN and reply.signature == 's':
+                    bus._name_owners[name] = reply.body[0]  # pyrefly: ignore[protected-access]
+                    return
+                if reply.error_name == ErrorType.NAME_HAS_NO_OWNER.value:
+                    bus._name_owners.pop(name, None)  # pyrefly: ignore[protected-access]
+                    return
+
+            _logger.warning(
+                'Could not resolve D-Bus owner of %s: %s',
+                name,
+                error or (reply and reply.error_name) or 'unexpected reply',
+            )
+
+        # Resolve the initial owner before installing the signal match. The reply
+        # callback updates the cache before the bus dispatches the next message.
+        bus._call(  # pyrefly: ignore[protected-access]
+            Message(
+                destination='org.freedesktop.DBus',
+                path='/org/freedesktop/DBus',
+                interface='org.freedesktop.DBus',
+                member='GetNameOwner',
+                signature='s',
+                body=[name],
+            ),
+            owner_received,
+        )
